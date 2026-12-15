@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node .github/hooks/typescript-verify.cjs",
+        "cwd": ".",
+        "timeoutSec": 120
+      }
+    ]
+  }
+}

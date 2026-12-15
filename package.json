@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "playwright test",
-    "docs:sync": "tsx src/index.ts"
+    "docs:sync": "tsx src/index.ts",
+    "verify": "tsc --noEmit && playwright test"
   },
   "repository": {
     "type": "git",
