@@ -1,0 +1,30 @@
+{
+  "name": "agentic-sdlc-doc-sync",
+  "version": "1.0.0",
+  "description": "Agentic SDLC capstone: automated documentation sync driven by GitHub Copilot",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ardramadhu/agentic-sdlc-doc-sync.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ardramadhu/agentic-sdlc-doc-sync/issues"
+  },
+  "homepage": "https://github.com/ardramadhu/agentic-sdlc-doc-sync#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
