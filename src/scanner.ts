@@ -9,11 +9,16 @@ function isExcludedFile(fileName: string): boolean {
   );
 }
 
-export function scanTypeScriptFiles(projectRoot: string = process.cwd()): string[] {
+export function scanTypeScriptFiles(
+  projectRoot: string = process.cwd(),
+  sourceFolder?: string
+): string[] {
   const sourceDirectory =
-    path.basename(path.resolve(projectRoot)) === "src"
-      ? path.resolve(projectRoot)
-      : path.join(path.resolve(projectRoot), "src");
+    sourceFolder !== undefined
+      ? path.resolve(sourceFolder)
+      : path.basename(path.resolve(projectRoot)) === "src"
+        ? path.resolve(projectRoot)
+        : path.join(path.resolve(projectRoot), "src");
 
   let sourceStats;
   try {
