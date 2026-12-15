@@ -2,7 +2,7 @@
 
 ## Functional Requirements
 
-- **FR-1:** Scan only TypeScript (`.ts`) files under `/src`, excluding test files and `node_modules`.
+- **FR-1:** Scan only TypeScript (`.ts`) files under `/src`, excluding `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and `node_modules`.
 - **FR-2:** Discover and document exported modules, functions, classes, interfaces, and types found in the source files.
 - **FR-3:** Generate the API documentation at `docs/api-docs.md`.
 - **FR-4:** Include a summary section titled "Not Found" in `docs/api-docs.md`.
@@ -40,7 +40,7 @@
 - Running `npm run docs:sync` generates `docs/api-docs.md`.
 - `docs/api-docs.md` contains a summary section titled "Not Found".
 - Documentation includes exported modules, functions, classes, interfaces, and types discovered under `/src`.
-- Files outside `/src`, non-`.ts` files, test files, and files under `node_modules` are not processed.
+- Files outside `/src`, non-`.ts` files, `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and files under `node_modules` are not processed.
 - Unparseable `.ts` files are omitted from normal documentation and identified as "Parse Error".
 - When `/src` is missing, the command prints a clear error and exits non-zero.
 - Unknown values are represented as "Not Found".
