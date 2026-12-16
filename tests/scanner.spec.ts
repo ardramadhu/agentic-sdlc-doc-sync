@@ -39,6 +39,43 @@ test("scanner returns eligible TypeScript files sorted alphabetically", () => {
   }
 });
 
+test("scanner orders mixed-case and non-ASCII paths ordinally", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "docs-sync-order-"));
+  const src = path.join(root, "src");
+  mkdirSync(src, { recursive: true });
+  const fileNames = [
+    "Éclair.ts",
+    "alpha.ts",
+    "Ångstrom.ts",
+    "zeta.ts",
+    "Zebra.ts",
+  ];
+
+  try {
+    for (const fileName of fileNames) {
+      writeFileSync(path.join(src, fileName), "export {};\n");
+    }
+
+    const getRelativeFiles = () =>
+      scanTypeScriptFiles(root).map((file) =>
+        path.relative(src, file).replaceAll(path.sep, "/")
+      );
+    const firstRun = getRelativeFiles();
+    const secondRun = getRelativeFiles();
+
+    expect(firstRun).toEqual([
+      "Zebra.ts",
+      "alpha.ts",
+      "zeta.ts",
+      "Ångstrom.ts",
+      "Éclair.ts",
+    ]);
+    expect(secondRun).toEqual(firstRun);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("scanner throws a clear error when the source folder is missing", () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "docs-sync-missing-"));
 

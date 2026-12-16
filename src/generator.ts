@@ -1,12 +1,14 @@
 import path from "node:path";
 import type { ExportedItem, ParserResult } from "./parser";
+import { compareOrdinal } from "./sort";
 
 export function generateMarkdown(
   parserResults: ParserResult[],
   projectRoot: string = process.cwd()
 ): string {
   const sortedResults = [...parserResults].sort((left, right) =>
-    relativePath(left.filePath, projectRoot).localeCompare(
+    compareOrdinal(
+      relativePath(left.filePath, projectRoot),
       relativePath(right.filePath, projectRoot)
     )
   );
@@ -37,7 +39,7 @@ export function generateMarkdown(
         type: 3,
       };
       if (kindOrder[left.kind] === kindOrder[right.kind]) {
-        return left.name.localeCompare(right.name);
+        return compareOrdinal(left.name, right.name);
       }
       return kindOrder[left.kind] - kindOrder[right.kind];
     });
@@ -95,9 +97,7 @@ export function generateMarkdown(
   }
 
   lines.push("## Not Found Summary", "");
-  const uniqueNotFoundItems = [...new Set(notFoundItems)].sort((left, right) =>
-    left.localeCompare(right)
-  );
+  const uniqueNotFoundItems = [...new Set(notFoundItems)].sort(compareOrdinal);
   if (uniqueNotFoundItems.length === 0) {
     lines.push("None", "");
   } else {

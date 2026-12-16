@@ -1,5 +1,6 @@
 import path from "node:path";
 import ts from "typescript";
+import { compareOrdinal } from "./sort";
 
 export type ParameterResult = {
   name: string;
@@ -97,6 +98,10 @@ function getDescription(declaration: ts.Node): string {
   return "Not Found";
 }
 
+function normalizeTypeAnnotation(typeNode: ts.TypeNode): string {
+  return typeNode.getText().replace(/\s+/g, " ").trim();
+}
+
 function isExported(declaration: ts.Declaration): boolean {
   const modifiers = ts.canHaveModifiers(declaration)
     ? ts.getModifiers(declaration)
@@ -113,24 +118,24 @@ function getParameters(
     | ts.FunctionDeclaration
     | ts.MethodDeclaration
     | ts.ConstructorDeclaration,
-  checker: ts.TypeChecker
+  sourceFile: ts.SourceFile
 ): ParameterResult[] {
   return declaration.parameters.map((parameter) => ({
-    name: parameter.name.getText(),
+    name: parameter.name.getText(sourceFile),
     type: parameter.type
-      ? checker.typeToString(checker.getTypeFromTypeNode(parameter.type))
+      ? normalizeTypeAnnotation(parameter.type)
       : "Not Found",
   }));
 }
 
 function getReturnType(
   declaration: ts.FunctionDeclaration,
-  checker: ts.TypeChecker
+  sourceFile: ts.SourceFile
 ): string {
   if (declaration.type === undefined) {
     return "Not Found";
   }
-  return checker.typeToString(checker.getTypeFromTypeNode(declaration.type));
+  return normalizeTypeAnnotation(declaration.type);
 }
 
 export function parseTypeScriptFile(filePath: string): ParserResult {
@@ -172,13 +177,13 @@ export function parseTypeScriptFile(filePath: string): ParserResult {
         }))
         .sort((left, right) =>
           left.line === right.line
-            ? left.message.localeCompare(right.message)
+            ? compareOrdinal(left.message, right.message)
             : left.line - right.line
         ),
     };
   }
 
-  const checker = program.getTypeChecker();
+  program.getTypeChecker();
   const exportedItems: ExportedItem[] = [];
 
   sourceFile.forEachChild((node) => {
@@ -191,20 +196,30 @@ export function parseTypeScriptFile(filePath: string): ParserResult {
     if (!isExported(node)) {
       return;
     }
-    if (node.name === undefined) {
+    const modifiers = ts.canHaveModifiers(node)
+      ? ts.getModifiers(node)
+      : undefined;
+    const hasDefaultModifier =
+      modifiers?.some(
+        (modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword
+      ) === true;
+    const supportsUnnamedDefault =
+      (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) &&
+      hasDefaultModifier;
+    if (node.name === undefined && !supportsUnnamedDefault) {
       return;
     }
 
     const description = getDescription(node);
-    const name = node.name.text;
+    const name = node.name === undefined ? "default" : node.name.text;
 
     if (ts.isFunctionDeclaration(node)) {
       exportedItems.push({
         kind: "function",
         name,
         description,
-        parameters: getParameters(node, checker),
-        returnType: getReturnType(node, checker),
+        parameters: getParameters(node, sourceFile),
+        returnType: getReturnType(node, sourceFile),
       });
     } else if (ts.isClassDeclaration(node)) {
       exportedItems.push({
@@ -233,10 +248,16 @@ export function parseTypeScriptFile(filePath: string): ParserResult {
     }
   });
 
+  const kindOrder: Record<ExportedItem["kind"], number> = {
+    function: 0,
+    class: 1,
+    interface: 2,
+    type: 3,
+  };
   exportedItems.sort((left, right) =>
-    left.kind === right.kind
-      ? left.name.localeCompare(right.name)
-      : left.kind.localeCompare(right.kind)
+    kindOrder[left.kind] === kindOrder[right.kind]
+      ? compareOrdinal(left.name, right.name)
+      : kindOrder[left.kind] - kindOrder[right.kind]
   );
 
   return {

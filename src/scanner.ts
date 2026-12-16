@@ -1,5 +1,6 @@
 import { readdirSync, statSync, type Dirent } from "node:fs";
 import path from "node:path";
+import { compareOrdinal } from "./sort";
 
 function isExcludedFile(fileName: string): boolean {
   return (
@@ -59,5 +60,5 @@ export function scanTypeScriptFiles(
   }
 
   visit(sourceDirectory);
-  return files.sort((left, right) => left.localeCompare(right));
+  return files.sort(compareOrdinal);
 }
