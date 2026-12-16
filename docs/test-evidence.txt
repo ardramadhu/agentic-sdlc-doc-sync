@@ -1,0 +1,64 @@
+﻿
+> agentic-sdlc-doc-sync@1.0.0 verify
+> tsc --noEmit && playwright test
+
+
+Running 19 tests using 8 workers
+
+[1/19] tests\generator.spec.ts:6:1 ΓÇ║ generator creates deterministic Markdown sections
+[2/19] tests\generator.spec.ts:50:1 ΓÇ║ generator includes a successful file with no exported items
+[3/19] tests\cli.spec.ts:70:1 ΓÇ║ CLI returns a non-zero exit code when the source folder is missing
+[4/19] tests\doc-quality.spec.ts:8:1 ΓÇ║ generated document is complete and accurate for real src
+node.exe : tests\cli.spec.ts:70:1 ΓÇ║ CLI returns a non-zero exit code when the source folder is missing
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (tests\cli.spec....lder is missing:String) [], RemoteExcepti 
+   on
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Source folder not found: C:\Users\ARDRAM~1\AppData\Local\Temp\docs-sync-cli-y4WRXD\src
+
+[5/19] tests\logger.spec.ts:4:1 ΓÇ║ logger writes info, warn, and error through console functions
+[6/19] tests\parser.spec.ts:19:1 ΓÇ║ parses an exported JSDoc function and type declarations
+[7/19] tests\cli.spec.ts:47:1 ΓÇ║ CLI accepts an optional source folder and output path
+[8/19] tests\integration.spec.ts:85:1 ΓÇ║ full pipeline gives an error and non-zero exit for missing src
+[9/19] tests\doc-quality.spec.ts:40:1 ΓÇ║ unknown values use Not Found and output contains no guessed item markers
+[10/19] tests\parser.spec.ts:81:1 ΓÇ║ returns parse-error with no partial result for syntax errors
+[11/19] tests\parser.spec.ts:101:1 ΓÇ║ uses Not Found for missing JSDoc and missing function types
+[12/19] tests\integration.spec.ts:56:1 ΓÇ║ full pipeline handles included, excluded, parse-error, and Not Found cases
+[13/19] tests\scanner.spec.ts:27:1 ΓÇ║ scanner returns eligible TypeScript files sorted alphabetically
+[14/19] tests\cli.spec.ts:13:1 ΓÇ║ CLI documents valid and parse-error source files
+[15/19] tests\scanner.spec.ts:42:1 ΓÇ║ scanner throws a clear error when the source folder is missing
+[16/19] tests\writer.spec.ts:12:1 ΓÇ║ writer creates the folder and writes the default report path
+[17/19] tests\integration.spec.ts:100:1 ΓÇ║ full pipeline completes for 50 source files in under 10 seconds
+[18/19] tests\writer.spec.ts:26:1 ΓÇ║ writer supports a custom output path
+[19/19] tests\writer.spec.ts:44:1 ΓÇ║ writer returns a clear error when the file cannot be written
+tests\cli.spec.ts:47:1 ΓÇ║ CLI accepts an optional source folder and output path
+Summary: files scanned: 1, files documented: 1, parse errors: 0, Not Found count: 2
+
+tests\doc-quality.spec.ts:8:1 ΓÇ║ generated document is complete and accurate for real src
+Summary: files scanned: 6, files documented: 6, parse errors: 0, Not Found count: 32
+
+tests\integration.spec.ts:56:1 ΓÇ║ full pipeline handles included, excluded, parse-error, and Not Found 
+cases
+
+Parse Error: src/broken.ts line 1: ':' expected.
+Parse Error: src/broken.ts line 1: ':' expected.
+
+Parse Error: src/broken.ts line 2: '}' expected.
+
+Summary: files scanned: 3, files documented: 2, parse errors: 1, Not Found count: 6
+
+Parse Error: src/broken.ts line 1: ':' expected.
+
+Parse Error: src/broken.ts line 1: ':' expected.
+
+Parse Error: src/broken.ts line 2: '}' expected.
+
+Summary: files scanned: 3, files documented: 2, parse errors: 1, Not Found count: 6
+
+tests\integration.spec.ts:100:1 ΓÇ║ full pipeline completes for 50 source files in under 10 seconds
+Summary: files scanned: 50, files documented: 50, parse errors: 0, Not Found count: 50
+
+  19 passed (983ms)
