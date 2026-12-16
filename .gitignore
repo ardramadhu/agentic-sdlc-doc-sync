@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+Select-String -Path .gitignore -Pattern "test-results","playwright-report"
+test-results/
+playwright-report/
