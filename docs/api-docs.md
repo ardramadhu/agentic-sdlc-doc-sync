@@ -8,7 +8,7 @@
 
 - Parameters:
 
-  - parserResults: {}
+  - parserResults: ParserResult[]
 
   - projectRoot: string
 
@@ -112,6 +112,14 @@
 
 - Return type: Not Found
 
+### Type: ExportedModule
+
+- Description: Not Found
+
+- Parameters: Not Found
+
+- Return type: Not Found
+
 ### Type: ExportedType
 
 - Description: Not Found
@@ -172,7 +180,21 @@
 
   - sourceFolder: string
 
-- Return type: {}
+- Return type: string[]
+
+## src/sort.ts
+
+### Function: compareOrdinal
+
+- Description: Not Found
+
+- Parameters:
+
+  - left: string
+
+  - right: string
+
+- Return type: number
 
 ## src/writer.ts
 
@@ -202,7 +224,7 @@
 
 None
 
-## Not Found Summary
+## Not Found
 
 - src/generator.ts - Function generateMarkdown description
 
@@ -236,6 +258,10 @@ None
 
 - src/parser.ts - Type ExportedItem return type
 
+- src/parser.ts - Type ExportedModule description
+
+- src/parser.ts - Type ExportedModule return type
+
 - src/parser.ts - Type ExportedType description
 
 - src/parser.ts - Type ExportedType return type
@@ -261,6 +287,8 @@ None
 - src/parser.ts - Type ParserResult return type
 
 - src/scanner.ts - Function scanTypeScriptFiles description
+
+- src/sort.ts - Function compareOrdinal description
 
 - src/writer.ts - Function writeReport description
 

@@ -23,6 +23,9 @@ test("generated document is complete and accurate for real src", () => {
   for (const item of sourceItems as ExportedItem[]) {
     expect(markdown).toContain(`${itemKindLabel(item.kind)}: ${item.name}`);
     expect(markdown).toContain(`- Description: ${item.description}`);
+    if (item.kind === "module") {
+      continue;
+    }
     expect(markdown).toContain(`- Return type: ${item.returnType}`);
     for (const parameter of item.parameters) {
       expect(markdown).toContain(`${parameter.name}: ${parameter.type}`);
@@ -31,7 +34,8 @@ test("generated document is complete and accurate for real src", () => {
 
   expect(markdown).toContain("# API Documentation");
   expect(markdown).toContain("## Parse Errors");
-  expect(markdown).toContain("## Not Found Summary");
+  expect(markdown).toContain("## Not Found\n");
+  expect(markdown).not.toContain("## Not Found Summary");
   expect(markdown).not.toMatch(/[A-Z]:\\/);
   expect(markdown).not.toContain("\\");
   expect(markdown).not.toMatch(/\b\d{4}-\d{2}-\d{2}T/);
@@ -49,6 +53,8 @@ test("unknown values use Not Found and output contains no guessed item markers",
 
 function itemKindLabel(kind: ExportedItem["kind"]): string {
   switch (kind) {
+    case "module":
+      return "Module";
     case "function":
       return "Function";
     case "class":

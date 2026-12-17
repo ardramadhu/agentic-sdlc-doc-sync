@@ -1,4 +1,5 @@
-﻿
+﻿HISTORICAL TEST EVIDENCE: This is the original 19-test verification capture from before later E-1–E-3, FR-2/FR-4, and CR-1 changes. The command output below is preserved as recorded.
+
 > agentic-sdlc-doc-sync@1.0.0 verify
 > tsc --noEmit && playwright test
 

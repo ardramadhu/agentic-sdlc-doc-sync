@@ -41,10 +41,59 @@ test("generator creates deterministic Markdown sections", () => {
   expect(first).toContain("## src/b.ts");
   expect(first).toContain("## Parse Errors");
   expect(first).toContain("Line 3: Unexpected token");
-  expect(first).toContain("## Not Found Summary");
+  expect(first).toContain("## Not Found\n");
+  expect(first).not.toContain("## Not Found Summary");
   expect(first).toContain("src/b.ts - Type Count description");
   expect(first).toContain("src/b.ts - Type Count return type");
   expect(first).not.toContain(projectRoot);
+});
+
+test("generator renders modules without parameter or return fields", () => {
+  const projectRoot = path.resolve("C:/fixture/project");
+  const markdown = generateMarkdown(
+    [
+      {
+        status: "ok",
+        filePath: path.join(projectRoot, "src", "api.ts"),
+        exportedItems: [
+          {
+            kind: "function",
+            name: "Api.run",
+            description: "Not Found",
+            parameters: [],
+            returnType: "Not Found",
+          },
+          {
+            kind: "module",
+            name: "Api",
+            description: "Not Found",
+          },
+        ],
+      },
+    ],
+    projectRoot
+  );
+
+  const moduleStart = markdown.indexOf("### Module: Api");
+  const functionStart = markdown.indexOf("### Function: Api.run");
+  const moduleSection = markdown.slice(moduleStart, functionStart);
+
+  expect(moduleStart).toBeGreaterThanOrEqual(0);
+  expect(functionStart).toBeGreaterThan(moduleStart);
+  expect(moduleSection).not.toContain("- Parameters:");
+  expect(moduleSection).not.toContain("- Return type:");
+  expect(markdown).toContain("## Not Found\n");
+  expect(markdown).not.toContain("## Not Found Summary");
+  expect(
+    markdown
+      .slice(markdown.indexOf("## Not Found\n"))
+      .split("\n")
+      .filter((line) => line.startsWith("- "))
+  ).toEqual([
+    "- src/api.ts - Function Api.run description",
+    "- src/api.ts - Function Api.run return type",
+    "- src/api.ts - Module Api description",
+  ]);
 });
 
 test("generator orders paths, names, and summaries ordinally", () => {
@@ -164,7 +213,7 @@ test("generator orders paths, names, and summaries ordinally", () => {
     parseErrors.indexOf("### src/Ångstrom.ts")
   );
 
-  const notFoundSummary = first.slice(first.indexOf("## Not Found Summary"));
+  const notFoundSummary = first.slice(first.indexOf("## Not Found\n"));
   expect(
     notFoundSummary
       .split("\n")

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { scanTypeScriptFiles } from "./scanner";
-import { parseTypeScriptFile, type ExportedItem, type ParserResult } from "./parser";
+import { parseTypeScriptFile, type ParserResult } from "./parser";
 import { generateMarkdown } from "./generator";
 import { writeReport } from "./writer";
 import * as logger from "./logger";
@@ -16,9 +16,12 @@ function countNotFound(parserResults: ParserResult[]): number {
     if (result.status !== "ok") {
       continue;
     }
-    for (const item of result.exportedItems as ExportedItem[]) {
+    for (const item of result.exportedItems) {
       if (item.description === "Not Found") {
         count++;
+      }
+      if (item.kind === "module") {
+        continue;
       }
       if (item.returnType === "Not Found") {
         count++;

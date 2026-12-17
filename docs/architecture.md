@@ -18,39 +18,40 @@ The solution is a manual, local Node.js command that scans TypeScript source fil
 
 ```mermaid
 flowchart LR
-    CLI[npm docs:sync CLI] --> Validator[Source Folder Validator]
-    Validator --> Scanner[Source Scanner]
-    Scanner --> Parser[TypeScript Parser]
-    Parser --> Extractor[Export Extractor]
-    Extractor --> Renderer[Markdown Renderer]
-    Renderer --> Writer[Documentation Writer]
-    Writer --> Output[docs/api-docs.md]
+    CLI["CLI orchestrator<br/>src/index.ts"] --> Scanner["Source scanner<br/>src/scanner.ts"]
+    Scanner -->|Sorted source paths| CLI
+    CLI -->|Each eligible source path| Parser["TypeScript parser and export extraction<br/>src/parser.ts"]
+    Parser -->|ParserResult| CLI
+    CLI -->|Parser results and project root| Generator["Markdown generator<br/>src/generator.ts"]
+    Generator -->|Markdown text| CLI
+    CLI -->|Markdown and output path| Writer["Report writer<br/>src/writer.ts"]
+    Writer -->|WriteResult| CLI
+    Scanner -->|Filesystem error| CLI
+    CLI -->|Parse diagnostics, summaries, and failures| Logger["Logger<br/>src/logger.ts"]
 ```
 
 ## 4. Components and Responsibilities
 
 | Component | Responsibility | Inputs | Outputs |
 |---|---|---|---|
-| npm docs:sync CLI | Exposes the manual sync entry point and propagates success or failure status. | Developer command `npm run docs:sync` | Exit status and clear console message |
-| Source Folder Validator | Checks that `/src` exists and reports a failure when it is missing. | Project root path | Validation result or missing-source error |
-| Source Scanner | Recursively finds `.ts` files under `/src` and excludes `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and `node_modules`. | `/src` directory | Sorted list of eligible source file paths |
-| TypeScript Parser | Parses each eligible file with the TypeScript Compiler API and evaluates TypeScript parse diagnostics before extraction. | Eligible file paths | Syntax nodes or Parse Error records |
-| Export Extractor | Extracts exported modules, functions with parameters and parameter types, return types, classes, interfaces, and types; unavailable values become "Not Found". | Parsed syntax nodes | Structured exported API data |
-| Markdown Renderer | Converts extracted data and Parse Error records into stable Markdown, including the "Not Found" summary section. | Structured API data and parse results | Deterministic Markdown text |
-| Documentation Writer | Writes the rendered output to `docs/api-docs.md`. | Rendered Markdown | `docs/api-docs.md` and write status |
+| CLI orchestrator (`src/index.ts`) | Resolves source and output paths, coordinates the pipeline, logs outcomes, and returns an exit code. | CLI arguments and project root | Exit code and log messages |
+| Source scanner (`src/scanner.ts`) | Validates and recursively scans the source directory; excludes `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and `node_modules`; sorts paths ordinally. | Project root and optional source folder | Sorted eligible file paths or a filesystem error |
+| TypeScript parser (`src/parser.ts`) | Uses the TypeScript Compiler API for syntactic diagnostics and extracts supported exported declarations, including nested and dotted namespaces/modules and their explicitly exported members. Preserves explicit source annotations, normalizes whitespace between tokens while preserving meaningful whitespace inside string and template-literal tokens, uses "Not Found" when annotations are absent, supports named and unnamed default functions/classes, and sorts results by kind and name. | Eligible file path | `ParserResult` with exported items or parse diagnostics |
+| Markdown generator (`src/generator.ts`) | Sorts file paths and items deterministically, renders report sections, and sorts the unique "Not Found" summary under the `## Not Found` heading. | Parser results and project root | Markdown text |
+| Report writer (`src/writer.ts`) | Creates the output directory and replaces the report using a temporary file and rename. | Markdown, project root, optional output path | `WriteResult` |
+| Logger (`src/logger.ts`) | Writes operational information, warnings, and errors to the console. | Message string | Console output |
 
 ## 5. Data Flow
 
-1. The developer runs `npm run docs:sync`.
-2. The CLI resolves the project root and passes the `/src` path to the Source Folder Validator.
-3. If `/src` is missing, the CLI prints a clear error and exits with a non-zero status.
-4. The Source Scanner recursively enumerates `.ts` files under `/src`, excluding `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and `node_modules`, and sorts paths for deterministic processing.
-5. The TypeScript Parser uses `createSourceFile` and inspects parse diagnostics for each eligible file.
-6. A file that cannot be parsed is recorded as "Parse Error" and excluded from normal extracted documentation.
-7. The Export Extractor reads successfully parsed syntax and collects exported modules, functions, parameters and parameter types, return types, classes, interfaces, and types.
-8. Unknown values are represented as "Not Found"; no value is invented.
-9. The Markdown Renderer creates deterministic output with sorted file and declaration paths, fixed field order, stable serialization, and a "Not Found" summary section.
-10. The Documentation Writer atomically replaces or creates `docs/api-docs.md` with the rendered Markdown.
+1. The developer runs `npm run docs:sync`, optionally supplying a source folder and output path.
+2. The CLI resolves paths and calls the Source Scanner.
+3. The scanner validates the source directory, recursively enumerates eligible `.ts` files, applies the agreed exclusions, and sorts paths with the shared ordinal comparator. A filesystem error is logged and produces exit code `1`.
+4. The CLI parses each file. The parser creates a TypeScript `Program` and checks syntactic diagnostics.
+5. A file with syntax diagnostics becomes a `parse-error` result; its diagnostics are ordered by line and then ordinal message text.
+6. For syntactically valid files, the parser extracts exported functions, classes, interfaces, type aliases, and identifier-based namespace/module declarations. Namespace/module members are included only when explicitly exported, and nested or dotted names are qualified (for example, `Api.Models.User`). Named default functions/classes retain their names; unnamed default functions/classes use `"default"`. Default export expressions, values, ambient string-literal modules, and re-exports are not emitted as exported items.
+7. Explicit parameter and return annotations are preserved from TypeScript source text. Whitespace between tokens is normalized while meaningful whitespace inside string and template-literal tokens is preserved. Missing annotations and unavailable metadata are represented as "Not Found".
+8. The CLI passes parser results to the generator, which sorts relative file paths, module items first, then declaration items in the existing Function, Class, Interface, Type precedence, with ordinal name ordering. The unique "Not Found" summary is rendered under `## Not Found`.
+9. The Report Writer writes the Markdown to `docs/api-docs.md` by default, or to the optional output path.
 
 ### Sequence Diagram
 
@@ -58,72 +59,79 @@ flowchart LR
 sequenceDiagram
     participant Dev as Developer
     participant CLI as npm docs:sync CLI
-    participant Validator as Source Validator
     participant Scanner as Source Scanner
     participant Parser as TypeScript Parser
-    participant Extractor as Export Extractor
-    participant Renderer as Markdown Renderer
+    participant Generator as Markdown Generator
     participant Writer as Documentation Writer
+    participant Logger as Logger
 
     Dev->>CLI: Run docs:sync
-    CLI->>Validator: Validate /src
-    alt /src missing
-        Validator-->>CLI: Missing source error
-        CLI-->>Dev: Clear message, non-zero exit
-    else /src exists
-        Validator->>Scanner: Enumerate source files
-        Scanner->>Parser: Send sorted .ts files
+    CLI->>Scanner: Scan resolved source folder
+    alt Source folder unavailable
+        Scanner-->>CLI: Filesystem error
+        CLI->>Logger: Log error
+        CLI-->>Dev: Non-zero exit
+    else Source folder exists
+        Scanner-->>CLI: Sorted .ts file paths
         loop Each eligible file
-            Parser->>Extractor: Parsed syntax or Parse Error
+            CLI->>Parser: Parse file
+            Parser-->>CLI: ParserResult
+            opt Parse error
+                CLI->>Logger: Log diagnostics
+            end
         end
-        Extractor->>Renderer: Structured exports and Not Found values
-        Renderer->>Writer: Deterministic Markdown
-        Writer-->>CLI: Write status
+        CLI->>Generator: Generate Markdown
+        Generator-->>CLI: Markdown text
+        CLI->>Writer: Write report
+        Writer-->>CLI: WriteResult
         CLI-->>Dev: Success status
     end
 ```
 
 ## 6. Error Handling Approach
 
-- **Parse errors:** The TypeScript Parser inspects parse diagnostics and continues to the next eligible file after a parse failure. The failed file is recorded as "Parse Error" in the generated report and omitted from normal API extraction.
-- **Missing source folder:** The Source Folder Validator stops processing, emits a clear error message identifying that `/src` is missing, and causes the CLI to exit with a non-zero code.
-- **Unknown information:** The Export Extractor and Markdown Renderer use "Not Found" for unavailable or unknown values without guessing.
-- **Secrets:** Components do not read secret values or include source content beyond extracted export metadata; logging is limited to operational errors and never includes secrets.
+- **Parse errors:** The parser returns a `parse-error` result with diagnostics. The CLI logs them and continues with other files; the generator places the file under "Parse Errors".
+- **Missing source folder:** The scanner throws a clear filesystem error. The CLI logs it and returns a non-zero exit code.
+- **Unknown information:** The parser and generator use "Not Found" for missing annotations or unavailable metadata without guessing.
+- **Secrets and diagnostics:** There is no secret-reading subsystem or diagnostic redaction. The CLI logs TypeScript syntax diagnostics derived from source text, but does not dump complete source files.
 - **Write errors:** The Documentation Writer reports a clear failure and propagates a non-zero CLI status. Existing `docs/api-docs.md` is replaced only after rendering and atomic write preparation succeed.
-- **Logging:** Only operational status and errors are logged. File contents and secret values are not included in logs.
+- **Logging:** The CLI logs operational status, errors, and compiler diagnostics. Diagnostic text is source-derived and is not redacted.
 
 ## 7. Requirements Traceability
 
 | Requirement | Component(s) | Satisfaction |
 |---|---|---|
 | FR-1 | Source Scanner | Finds only eligible `.ts` files under `/src` and excludes `*.test.ts`, `*.spec.ts`, `*.d.ts`, `__tests__` directories, and `node_modules`. |
-| FR-2 | TypeScript Parser, Export Extractor | Parses source and extracts exported modules, functions, parameters and parameter types, return types, classes, interfaces, and types. |
-| FR-3 | Markdown Renderer, Documentation Writer | Renders and writes `docs/api-docs.md`. |
-| FR-4 | Markdown Renderer | Adds a summary section titled "Not Found". |
+| FR-2 | TypeScript Parser, Markdown Generator | Extracts exported functions, classes, interfaces, types, and identifier-based namespace/module declarations. Nested/dotted module names and explicitly exported members are documented with qualified names; unexported members and ambient string-literal modules are excluded. |
+| FR-3 | Markdown Generator, Report Writer | Renders and writes `docs/api-docs.md`. |
+| FR-4 | Markdown Generator | Adds a summary section with the exact level-two heading `## Not Found`. |
 | FR-5 | npm docs:sync CLI | Provides manual execution through `npm run docs:sync`. |
-| FR-6 | TypeScript Parser, Markdown Renderer | Skips unparseable files for normal extraction and lists them as "Parse Error". |
-| FR-7 | Export Extractor, Markdown Renderer | Uses "Not Found" for unavailable or unknown information. |
-| FR-8 | Source Folder Validator, npm docs:sync CLI | Detects missing `/src`, prints a clear message, and exits non-zero. |
+| FR-6 | TypeScript Parser, Markdown Generator | Skips unparseable files for normal extraction and lists them as "Parse Error". |
+| FR-7 | TypeScript Parser, Markdown Generator | Uses "Not Found" for unavailable or unknown information. |
+| FR-8 | Source Scanner, npm docs:sync CLI | Detects an unavailable source folder, prints a clear message, and exits non-zero. |
 | NFR-1 | Source Scanner, TypeScript Parser, Playwright Test | Processes up to 50 files locally; the test suite measures and verifies completion under 10 seconds. |
 | NFR-2 | All components | Uses local Node.js and file-system operations only. |
-| NFR-3 | CLI, all logging components | Logs only operational status and errors and excludes secrets and source-file contents. |
-| NFR-4 | All components | Separates validation, scanning, parsing, extraction, rendering, and writing responsibilities with injectable boundaries. |
+| NFR-3 | CLI, all logging components | Logs operational status and diagnostics without dumping complete source files. Diagnostic messages are source-derived and are not redacted. |
+| NFR-4 | Source Scanner, TypeScript Parser, Markdown Generator, Report Writer, CLI | Separates scanning, parsing/extraction, rendering, writing, and orchestration into focused modules. |
 | NFR-5 | Playwright Test and test suite | Covers modular, integration, end-to-end, deterministic output, and 50-file performance behavior. |
-| NFR-6 | Source Scanner, Markdown Renderer | Sorts inputs and renders output deterministically for unchanged inputs and configuration. |
+| NFR-6 | Source Scanner, Markdown Generator | Sorts inputs and renders output deterministically for unchanged inputs and configuration. |
 
 ## 8. Risks and Open Questions
 
 - Test-file detection uses `*.test.ts`, `*.spec.ts`, `*.d.ts`, `__tests__` directories, and `node_modules`.
-- Exported module discovery semantics for TypeScript files are **Not Found**.
-- The exact Markdown structure and field formatting are **Not Found**.
-- The TypeScript Compiler API configuration needed to parse source files is **Not Found**.
-- Playwright Test should provide the project-level performance benchmark for NFR-1.
+- Ambient string-literal module declarations such as `declare module "pkg"` remain out of scope; FR-1 excludes declaration files, and the parser accepts only identifier-based exported namespace/module declarations.
+- The design review calls for injectable component boundaries; the current implementation uses direct module imports and does not provide dependency injection.
+- The architecture and implementation plan should be kept aligned as approved enhancements and test evidence evolve.
 
 ## 9. Revision History
 
 - **2026-12-15:** Fixed test and declaration exclusion patterns for deterministic scanning.
 - **2026-12-15:** Added explicit TypeScript parse-diagnostic handling and exported API field coverage.
 - **2026-12-15:** Added stable sorting, serialization, and atomic output-write behavior.
-- **2026-12-15:** Added Playwright Test performance coverage and injectable component boundaries.
-- **2026-12-15:** Added secret-safe operational logging and non-zero write-failure handling.
+- **2026-12-15:** Added Playwright Test performance coverage and component-boundary documentation.
+- **2026-12-15:** Added operational logging and non-zero write-failure handling.
 - **2026-12-15:** Confirmed TypeScript Compiler API as the selected parsing technology.
+- **2026-12-16:** Updated component flow and parser details to match the implemented modules and TypeScript Program API.
+- **2026-12-16:** Recorded source-accurate annotations, ordinal sorting, kind precedence, and default function/class export behavior.
+- **2026-12-16:** Added exported namespace/module extraction and qualified names; aligned the Not Found heading with FR-4.
+- **2026-12-16:** Fixed type-annotation whitespace normalization to preserve meaningful whitespace inside string and template-literal tokens (CR-1).

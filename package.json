@@ -8,8 +8,10 @@
     "test": "tests"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "test": "playwright test",
     "docs:sync": "tsx src/index.ts",
+    "docs:sync:compiled": "node dist/index.js",
     "verify": "tsc --noEmit && playwright test"
   },
   "repository": {

@@ -33,10 +33,11 @@ export function generateMarkdown(
 
     const items = [...result.exportedItems].sort((left, right) => {
       const kindOrder: Record<ExportedItem["kind"], number> = {
-        function: 0,
-        class: 1,
-        interface: 2,
-        type: 3,
+        module: 0,
+        function: 1,
+        class: 2,
+        interface: 3,
+        type: 4,
       };
       if (kindOrder[left.kind] === kindOrder[right.kind]) {
         return compareOrdinal(left.name, right.name);
@@ -51,6 +52,16 @@ export function generateMarkdown(
     for (const item of items) {
       lines.push(`### ${itemKindLabel(item.kind)}: ${item.name}`, "");
       lines.push(`- Description: ${item.description}`, "");
+
+      if (item.description === "Not Found") {
+        notFoundItems.push(
+          `${relativeFilePath} - ${itemKindLabel(item.kind)} ${item.name} description`
+        );
+      }
+
+      if (item.kind === "module") {
+        continue;
+      }
 
       if (item.parameters.length === 0) {
         lines.push("- Parameters: Not Found", "");
@@ -71,11 +82,6 @@ export function generateMarkdown(
 
       lines.push(`- Return type: ${item.returnType}`, "");
 
-      if (item.description === "Not Found") {
-        notFoundItems.push(
-          `${relativeFilePath} - ${itemKindLabel(item.kind)} ${item.name} description`
-        );
-      }
       if (item.returnType === "Not Found") {
         notFoundItems.push(
           `${relativeFilePath} - ${itemKindLabel(item.kind)} ${item.name} return type`
@@ -96,7 +102,7 @@ export function generateMarkdown(
     }
   }
 
-  lines.push("## Not Found Summary", "");
+  lines.push("## Not Found", "");
   const uniqueNotFoundItems = [...new Set(notFoundItems)].sort(compareOrdinal);
   if (uniqueNotFoundItems.length === 0) {
     lines.push("None", "");
@@ -116,6 +122,8 @@ function relativePath(filePath: string, projectRoot: string): string {
 
 function itemKindLabel(kind: ExportedItem["kind"]): string {
   switch (kind) {
+    case "module":
+      return "Module";
     case "function":
       return "Function";
     case "class":

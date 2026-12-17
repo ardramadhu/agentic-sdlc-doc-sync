@@ -82,6 +82,160 @@ test("parses an exported JSDoc function and type declarations", () => {
   }
 });
 
+test("parses exported namespaces and omits unexported namespace members", () => {
+  const fixture = createFixture(
+    "namespaces.ts",
+    [
+      "/** Public API. */",
+      "export namespace Api {",
+      "  /** Requests a resource. */",
+      "  export function request(id: number): string { return String(id); }",
+      "  export class Client {}",
+      "  export interface Config {}",
+      "  export type Id = string;",
+      "  function privateFunction() {}",
+      "  class PrivateClass {}",
+      "  namespace Private { export function hidden() {} }",
+      "}",
+      "namespace Local { export function hidden() {} }",
+      "export module Legacy { export type Token = string; }",
+    ].join("\n")
+  );
+
+  try {
+    const result = parseTypeScriptFile(fixture.filePath);
+    expect(result.status).toBe("ok");
+
+    if (result.status === "ok") {
+      expect(result.exportedItems).toEqual([
+        {
+          kind: "module",
+          name: "Api",
+          description: "Public API.",
+        },
+        {
+          kind: "module",
+          name: "Legacy",
+          description: "Not Found",
+        },
+        {
+          kind: "function",
+          name: "Api.request",
+          description: "Requests a resource.",
+          parameters: [{ name: "id", type: "number" }],
+          returnType: "string",
+        },
+        {
+          kind: "class",
+          name: "Api.Client",
+          description: "Not Found",
+          parameters: [],
+          returnType: "Not Found",
+        },
+        {
+          kind: "interface",
+          name: "Api.Config",
+          description: "Not Found",
+          parameters: [],
+          returnType: "Not Found",
+        },
+        {
+          kind: "type",
+          name: "Api.Id",
+          description: "Not Found",
+          parameters: [],
+          returnType: "Not Found",
+        },
+        {
+          kind: "type",
+          name: "Legacy.Token",
+          description: "Not Found",
+          parameters: [],
+          returnType: "Not Found",
+        },
+      ]);
+      expect(
+        result.exportedItems.map((item) => item.name).join(" ")
+      ).not.toContain("privateFunction");
+      expect(
+        result.exportedItems.map((item) => item.name).join(" ")
+      ).not.toContain("PrivateClass");
+      expect(
+        result.exportedItems.map((item) => item.name).join(" ")
+      ).not.toContain("hidden");
+    }
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("parses nested and dotted namespaces with qualified names", () => {
+  const fixture = createFixture(
+    "nested-namespaces.ts",
+    [
+      "export namespace Outer {",
+      "  export namespace Inner {",
+      "    export class Nested {}",
+      "  }",
+      "}",
+      "export namespace Dotted.Path.Deep {",
+      "  export function execute(): void {}",
+      "}",
+    ].join("\n")
+  );
+
+  try {
+    const result = parseTypeScriptFile(fixture.filePath);
+    expect(result.status).toBe("ok");
+
+    if (result.status === "ok") {
+      expect(result.exportedItems).toEqual([
+        {
+          kind: "module",
+          name: "Dotted",
+          description: "Not Found",
+        },
+        {
+          kind: "module",
+          name: "Dotted.Path",
+          description: "Not Found",
+        },
+        {
+          kind: "module",
+          name: "Dotted.Path.Deep",
+          description: "Not Found",
+        },
+        {
+          kind: "module",
+          name: "Outer",
+          description: "Not Found",
+        },
+        {
+          kind: "module",
+          name: "Outer.Inner",
+          description: "Not Found",
+        },
+        {
+          kind: "function",
+          name: "Dotted.Path.Deep.execute",
+          description: "Not Found",
+          parameters: [],
+          returnType: "void",
+        },
+        {
+          kind: "class",
+          name: "Outer.Inner.Nested",
+          description: "Not Found",
+          parameters: [],
+          returnType: "Not Found",
+        },
+      ]);
+    }
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
 test("sorts exported names using case-sensitive ordinal order", () => {
   const fixture = createFixture(
     "mixed-case.ts",
@@ -235,6 +389,58 @@ test("preserves complex source type annotations", () => {
 
         expect(createUser.returnType).toBe(
           "Promise<{ id: number; name: string }>"
+        );
+      }
+    }
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("preserves whitespace inside string and template literal types", () => {
+  const fixture = createFixture(
+    "literal-whitespace.ts",
+    [
+      "export function preserveLiterals(",
+      '  phrase: "a   b" |',
+      '    "c    d",',
+      "  pattern: `prefix   ${string}   suffix`,",
+      "  staticPattern: `fixed   phrase`",
+      '): "return   value" |',
+      "  `result    ${number}    end` {",
+      '  return "return   value";',
+      "}",
+    ].join("\n")
+  );
+
+  try {
+    const result = parseTypeScriptFile(fixture.filePath);
+    expect(result.status).toBe("ok");
+
+    if (result.status === "ok") {
+      const preserveLiterals = result.exportedItems.find(
+        (item) => item.name === "preserveLiterals"
+      );
+
+      expect(preserveLiterals).toBeDefined();
+
+      if (preserveLiterals?.kind === "function") {
+        expect(preserveLiterals.parameters).toEqual([
+          {
+            name: "phrase",
+            type: '"a   b" | "c    d"',
+          },
+          {
+            name: "pattern",
+            type: "`prefix   ${string}   suffix`",
+          },
+          {
+            name: "staticPattern",
+            type: "`fixed   phrase`",
+          },
+        ]);
+        expect(preserveLiterals.returnType).toBe(
+          '"return   value" | `result    ${number}    end`'
         );
       }
     }

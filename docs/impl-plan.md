@@ -16,8 +16,8 @@ Deliver the documentation sync command in dependency order: initialize the Node.
 | T-6 | Implement source-folder validation and missing-folder non-zero error handling. | Source Folder Validator | High | T-5 | None | 30 min | FR-8 |
 | T-7 | Implement sorted `.ts` source scanning with exact exclusions for `*.test.ts`, `*.spec.ts`, `*.d.ts`, `__tests__` directories, and `node_modules`. | Source Scanner | High | T-5 | None | 45 min | FR-1, NFR-6 |
 | T-8 | Implement the TypeScript Compiler API parsing contract and detect parse diagnostics; produce `Parse Error` records. | TypeScript Parser | High | T-5 | None | 60 min | FR-6 |
-| T-9 | Implement exported API extraction for modules, functions, parameters, parameter types, return types, classes, interfaces, and types. | Export Extractor | High | T-8 | T-8 parsing contract | 90 min | FR-2, FR-7 |
-| T-10 | Implement deterministic Markdown rendering with fixed field order, sorted declarations, and a `Not Found` summary section. | Markdown Renderer | High | T-9 | T-9 structured API data | 60 min | FR-4, FR-7, NFR-6 |
+| T-9 | Implement exported API extraction for nested and dotted namespaces/modules, their explicitly exported members, functions, parameters, parameter types, return types, classes, interfaces, and types. | Export Extractor | High | T-8 | T-8 parsing contract | 90 min | FR-2, FR-7 |
+| T-10 | Implement deterministic Markdown rendering with fixed field order, sorted declarations, and a summary section headed exactly `## Not Found`. | Markdown Renderer | High | T-9 | T-9 structured API data | 60 min | FR-4, FR-7, NFR-6 |
 | T-11 | Implement secret-safe operational logging and clear error propagation. | CLI and logging | Medium | T-5 | None | 30 min | NFR-3 |
 | T-12 | Implement atomic replacement of `docs/api-docs.md` and non-zero write-failure exit handling. | Documentation Writer | High | T-10, T-11 | T-10 rendered Markdown | 45 min | FR-3, NFR-6 |
 | T-13 | Wire validation, scanning, parsing, extraction, rendering, writing, and exit status into the CLI flow. | npm docs:sync CLI | High | T-6, T-7, T-8, T-9, T-10, T-11, T-12 | T-12 documentation writer | 60 min | FR-5, FR-8 |
@@ -77,7 +77,7 @@ Deliver the documentation sync command in dependency order: initialize the Node.
 - Exact exclusion of `*.test.ts`, `*.spec.ts`, `*.d.ts`, `__tests__` directories, and `node_modules`.
 - Sorted `.ts` file discovery.
 - Successful TypeScript parsing and parse-diagnostic failure handling.
-- Export extraction for functions, parameters, parameter types, return types, classes, interfaces, types, and unavailable values.
+- Export extraction for functions, parameters, parameter types, return types, classes, interfaces, types, nested/dotted namespaces, explicitly exported namespace members, and unavailable values.
 - `"Not Found"` substitution.
 - Deterministic Markdown serialization.
 - Secret-free operational logging.
@@ -95,8 +95,8 @@ Deliver the documentation sync command in dependency order: initialize the Node.
 ### Content Quality Check
 
 - Verify the generated file is Markdown.
-- Verify it contains the `"Not Found"` summary section.
-- Verify it documents eligible exported functions, classes, interfaces, and types.
+- Verify it contains a summary section headed exactly `## Not Found`.
+- Verify it documents eligible exported functions, classes, interfaces, types, namespaces/modules, and qualified namespace members.
 - Verify unparseable files are listed as `"Parse Error"`.
 - Verify unknown values are `"Not Found"` rather than guessed.
 - Verify repeated generation is identical.

@@ -1,3 +1,5 @@
+> **Historical PR description:** The original 19-test evidence and known limitations below are preserved as they stood when this description was written. Later project updates are recorded in dated follow-ups and the current documentation inventory in [README.md](../README.md).
+
 ## Summary
 
 This PR adds a local TypeScript documentation sync pipeline that scans `/src`, extracts exported API declarations, and generates `docs/api-docs.md` through `npm run docs:sync`. It is designed for deterministic, secret-safe operation with human-reviewable output and no external services.
@@ -66,6 +68,8 @@ The implementation also adds Playwright verification, SDLC documentation, Copilo
 
 ## Test Evidence
 
+The following 19-test result is historical evidence from the original PR description; it is not the latest verification.
+
 From `docs/test-evidence.txt`:
 
 ```text
@@ -80,7 +84,7 @@ Full pipeline 50-file test: Pass
 
 The Playwright run completed in 983ms with 19 tests passed. Verification details are linked in [docs/verification-report.md](verification-report.md).
 
-## Known Limitations
+## Known Limitations in the Original PR Snapshot
 
 - `docs/api-docs.md` marks JSDoc descriptions and unavailable function, type, parameter, or return metadata as `Not Found`; the Not Found Summary records these real unknown values.
 - The architecture and implementation plan mark exported module discovery semantics, exact Markdown field formatting, TypeScript Compiler API configuration, Playwright package versions, and write-recovery behavior as `Not Found`.
@@ -104,3 +108,16 @@ The Playwright run completed in 983ms with 19 tests passed. Verification details
 - [ ] I reviewed [docs/verification-report.md](verification-report.md) and the known FR-2 limitation.
 - [ ] I confirmed CI, watching, external integrations, and out-of-`src` processing remain out of scope.
 - [ ] I verified the Stop hook is the only configured hook and runs the TypeScript check.
+
+## FR-2/FR-4 Follow-up (2026-12-16)
+
+This note supplements the original PR description; its 19-test evidence above remains historical.
+
+- Added exported identifier-based namespace/module documentation, including nested and dotted declarations with qualified names; unexported namespace members remain omitted.
+- Changed the generated summary heading to exactly `## Not Found`.
+- Follow-up verification: focused Playwright tests passed 22/22 in 1.1 seconds; `npm run verify` passed the TypeScript check and all 32 Playwright tests in 993 ms.
+
+## Documentation and CR-1 Follow-up (2026-12-16)
+
+- The README now documents Node.js 20+ for the full verification workflow, based on the locked Playwright 1.66.0 engine requirement. `package.json` does not declare an `engines` range; build and local deployment evidence records Node.js `v24.22.1`.
+- CR-1 literal-type whitespace normalization was remediated and verified: focused parser tests passed 14/14; `npm run verify` passed TypeScript checking and all 33 tests. These results do not replace the original 19-test evidence above.

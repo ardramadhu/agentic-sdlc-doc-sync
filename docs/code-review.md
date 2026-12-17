@@ -1,5 +1,7 @@
 # Code Review
 
+> **Historical review:** This report reflects an earlier implementation and records a 14-test suite. Its findings and test count are not current. See [code-review-report.md](./code-review-report.md) for the later E-1–E-3 review and CR-1 remediation evidence.
+
 ## Review Scope
 
 Reviewed all files in `/src` and `/tests`, plus `package.json` and `README.md`, against `docs/requirements.md`, `docs/architecture.md`, `docs/design-review.md`, and `docs/impl-plan.md`.

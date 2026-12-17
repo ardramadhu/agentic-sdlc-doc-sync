@@ -5,11 +5,15 @@
 - **FR-1:** Scan only TypeScript (`.ts`) files under `/src`, excluding `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and `node_modules`.
 - **FR-2:** Discover and document exported modules, functions, classes, interfaces, and types found in the source files.
 - **FR-3:** Generate the API documentation at `docs/api-docs.md`.
-- **FR-4:** Include a summary section titled "Not Found" in `docs/api-docs.md`.
+- **FR-4:** Include a summary section in `docs/api-docs.md` with the exact level-two heading `## Not Found`.
 - **FR-5:** Support manual execution through `npm run docs:sync`.
 - **FR-6:** Skip source files that cannot be parsed and list each such file as "Parse Error".
 - **FR-7:** Mark unavailable or unknown information as "Not Found"; do not guess or infer it.
 - **FR-8:** If `/src` is missing, print a clear error message and exit with a non-zero exit code.
+
+### FR-2 Scope
+
+Exported identifier-based `namespace` and `module` declarations are included, including nested and dotted declarations. The namespace/module and its explicitly exported members are documented using qualified names. Ambient string-literal module declarations such as `declare module "pkg"` are out of scope; declaration files remain excluded by FR-1.
 
 ## Non-Functional Requirements
 
@@ -38,7 +42,8 @@
 ## Acceptance Criteria
 
 - Running `npm run docs:sync` generates `docs/api-docs.md`.
-- `docs/api-docs.md` contains a summary section titled "Not Found".
+- `docs/api-docs.md` contains a level-two heading exactly titled `## Not Found`.
+- Exported identifier-based namespace/module declarations, including nested and dotted forms, are documented with qualified names; unexported namespace members are omitted.
 - Documentation includes exported modules, functions, classes, interfaces, and types discovered under `/src`.
 - Files outside `/src`, non-`.ts` files, `*.test.ts`, `*.spec.ts`, `*.d.ts`, files in `__tests__` directories, and files under `node_modules` are not processed.
 - Unparseable `.ts` files are omitted from normal documentation and identified as "Parse Error".

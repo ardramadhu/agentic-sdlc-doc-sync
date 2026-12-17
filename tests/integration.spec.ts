@@ -28,6 +28,14 @@ function createIntegrationFixture(): string {
       "export interface Result {",
       "  value: number;",
       "}",
+      "/** Public networking API. */",
+      "export namespace Network {",
+      "  export function fetchUser(id: number): string { return String(id); }",
+      "  function internalHelper() {}",
+      "  export namespace Models {",
+      "    export interface User { id: number; }",
+      "  }",
+      "}",
     ].join("\n")
   );
   writeFileSync(
@@ -66,8 +74,14 @@ test("full pipeline handles included, excluded, parse-error, and Not Found cases
     expect(firstOutput).toContain("## Parse Errors");
     expect(firstOutput).toContain("Function: add");
     expect(firstOutput).toContain("Function: undocumented");
+    expect(firstOutput).toContain("### Module: Network");
+    expect(firstOutput).toContain("### Function: Network.fetchUser");
+    expect(firstOutput).toContain("### Module: Network.Models");
+    expect(firstOutput).toContain("### Interface: Network.Models.User");
+    expect(firstOutput).not.toContain("internalHelper");
     expect(firstOutput).toContain("Description: Not Found");
-    expect(firstOutput).toContain("## Not Found Summary");
+    expect(firstOutput).toContain("## Not Found\n");
+    expect(firstOutput).not.toContain("## Not Found Summary");
     expect(firstOutput).not.toContain("alpha.test.ts");
     expect(firstOutput).not.toContain("alpha.spec.ts");
     expect(firstOutput).not.toContain("types.d.ts");
